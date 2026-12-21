@@ -13,7 +13,11 @@ router.post('/users', async (req, res) => {
     const user = new Users(req.body);
     try {
         await user.save()
-        sendWelcomeEmail(user.email, user.name)
+        try {
+            await sendWelcomeEmail(user.email, user.name)
+        } catch (error) {
+            console.error('Unable to send welcome email:', error)
+        }
         const token = await user.generateAuthToken()
         res.status(201).send({ user, token })
     } catch (error) {

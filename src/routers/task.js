@@ -54,12 +54,24 @@ router.get('/tasks/:id', auth, async (req, res) => {
 
 router.patch('/tasks/:id', auth, async (req, res) => {
     const _id = req.params.id;
+    const updates = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+        ? Object.keys(req.body)
+        : []
+    const allowedUpdates = ['description', 'completed']
+    const isValidOperation = updates.length > 0 && updates.every((update) => allowedUpdates.includes(update))
+
+    if (!isValidOperation) {
+        return res.status(400).send({ error: 'Invalid updates!' })
+    }
+
     try {
         const task = await Tasks.findOne({ _id, owner: req.user._id })
-        // const task = await Tasks.findByIdAndUpdate(_id, req.body, { new: true, runValidators: true })
         if (!task) {
             return res.status(404).send()
         }
+
+        updates.forEach((update) => task[update] = req.body[update])
+        await task.save()
         res.send(task)
     } catch (error) {
         res.status(400).send(error)
